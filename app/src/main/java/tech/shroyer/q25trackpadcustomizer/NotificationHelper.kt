@@ -5,9 +5,11 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 
 /**
  * Status-bar notifications for root errors and optional current-mode status.
@@ -27,9 +29,14 @@ object NotificationHelper {
 
     fun showRootError(context: Context, text: String) {
         if (AppState.rootErrorShown) return
-        AppState.rootErrorShown = true
 
         val appContext = context.applicationContext
+        if (ContextCompat.checkSelfPermission(
+                appContext,
+                android.Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) return
+        AppState.rootErrorShown = true
         createChannels(appContext)
 
         val notification = NotificationCompat.Builder(appContext, ERROR_CHANNEL_ID)
@@ -54,6 +61,11 @@ object NotificationHelper {
 
     fun updateModeStatus(context: Context, mode: Mode, appLabel: String? = null) {
         val appContext = context.applicationContext
+        if (ContextCompat.checkSelfPermission(
+                appContext,
+                android.Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) return
         createChannels(appContext)
 
         val launchIntent = appContext.packageManager.getLaunchIntentForPackage(appContext.packageName)

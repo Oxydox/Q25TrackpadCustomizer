@@ -38,12 +38,34 @@
                 android:textColor="?android:attr/textColorSecondary" />
         </LinearLayout>
 
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Active trackpad mode"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <Spinner
+            android:id="@+id/spinnerActiveMode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:text="Select the mode to use now. This is separate from the Quick Toggle cycle below."
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="12sp" />
+
         <!-- Initial Setup -->
         <TextView
             android:id="@+id/tvInitialSetupLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Initial setup"
+            android:text="Setup and permissions"
             android:textSize="14sp"
             android:textStyle="bold"
             android:layout_marginTop="6dp"
@@ -53,7 +75,7 @@
             android:id="@+id/tvInitialSetupSubtitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Use these if Root or the Accessibility Service isn’t enabled yet."
+            android:text="Only needed during initial setup or when diagnosing a problem."
             android:textSize="12sp"
             android:textColor="?android:attr/textColorSecondary"
             android:layout_marginBottom="6dp" />
@@ -79,15 +101,23 @@
             android:layout_marginBottom="12dp"
             android:background="?android:attr/listDivider" />
 
-        <!-- Toast section subtitle -->
+        <!-- Mode feedback -->
         <TextView
             android:id="@+id/tvSettingsSubtitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Toast notifications"
-            android:textSize="12sp"
-            android:textColor="?android:attr/textColorSecondary"
+            android:text="Mode feedback"
+            android:textSize="14sp"
+            android:textStyle="bold"
             android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:text="Show a brief message or persistent icon when the active mode changes."
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="12sp" />
 
         <!-- Toast options (row 1) -->
         <LinearLayout
@@ -153,7 +183,7 @@
             android:id="@+id/tvQuickToggleModesLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Modes to cycle"
+            android:text="Choose which modes the hardware shortcut or Key Mapper broadcast cycles through. Checking a mode does not activate it."
             android:textSize="12sp" />
 
         <LinearLayout
@@ -207,13 +237,14 @@
                     android:text="Scroll mode 2"
                     android:textSize="12sp" />
             </LinearLayout>
+
         </LinearLayout>
 
         <TextView
             android:id="@+id/tvQuickToggleFallbackLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Fallback when only 1 mode is selected (and it matches current)"
+            android:text="Fallback mode when the cycle contains only the active mode"
             android:textSize="12sp"
             android:textColor="?android:attr/textColorSecondary"
             android:layout_marginBottom="2dp" />
@@ -283,12 +314,12 @@
             android:layout_marginBottom="8dp"
             android:background="?android:attr/listDivider" />
 
-        <!-- Global scroll wheel settings -->
+        <!-- Mode behavior -->
         <TextView
             android:id="@+id/tvScrollSettingsLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Scroll wheel settings"
+            android:text="Trackpad behavior"
             android:textSize="14sp"
             android:textStyle="bold"
             android:layout_marginBottom="4dp" />
@@ -297,7 +328,7 @@
             android:id="@+id/tvScrollSensLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Sensitivity"
+            android:text="Scroll wheel mode sensitivity"
             android:textSize="12sp" />
 
         <Spinner
@@ -305,6 +336,20 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="4dp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="8dp"
+            android:background="?android:attr/listDivider" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Mouse mode"
+            android:textSize="13sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tvCursorSensLabel"
@@ -323,7 +368,68 @@
             android:id="@+id/checkTrackpadPressModeSwitch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Trackpad press switches modes + enables tap-to-click"
+            android:text="Use trackpad press to switch modes and enable tap-to-click"
+            android:textSize="12sp"
+            android:layout_marginBottom="4dp" />
+
+        <CheckBox
+            android:id="@+id/checkMouseScrollClutch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Mouse mode scroll clutch"
+            android:textSize="12sp"
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:text="In Mouse mode, press and release the trackpad without moving to click. Hold it down and move to scroll, then release to return to the cursor. This cannot be used with trackpad-button mode switching."
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="12sp" />
+
+        <CheckBox
+            android:id="@+id/checkClutchAutoScroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Continue auto-scrolling while clutch is held"
+            android:textSize="12sp"
+            android:layout_marginBottom="2dp" />
+
+        <TextView
+            android:id="@+id/tvClutchAutoScrollSpeedLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Auto-scroll speed"
+            android:textSize="12sp" />
+
+        <Spinner
+            android:id="@+id/spinnerClutchAutoScrollSpeed"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="2dp" />
+
+        <CheckBox
+            android:id="@+id/checkClutchInvertScroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Invert vertical clutch direction"
+            android:textSize="12sp"
+            android:layout_marginBottom="4dp" />
+
+        <CheckBox
+            android:id="@+id/checkClutchHorizontalScroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Allow horizontal scroll clutch"
+            android:textSize="12sp"
+            android:layout_marginBottom="4dp" />
+
+        <CheckBox
+            android:id="@+id/checkClutchHorizontalInvertScroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Invert horizontal clutch direction"
             android:textSize="12sp"
             android:layout_marginBottom="4dp" />
 
@@ -331,7 +437,17 @@
             android:id="@+id/tvScrollMode2SensLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:text="Scroll mode 2 sensitivity"
+            android:textStyle="bold"
+            android:textSize="12sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="2dp"
+            android:text="Direct touchscreen-style scrolling. These options do not affect Scroll wheel mode or the mouse clutch."
+            android:textColor="?android:attr/textColorSecondary"
             android:textSize="12sp" />
 
         <Spinner
@@ -342,7 +458,7 @@
 
         <LinearLayout
             android:id="@+id/layoutScrollOptionsRow"
-            android:orientation="horizontal"
+            android:orientation="vertical"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
@@ -350,26 +466,23 @@
 
             <CheckBox
                 android:id="@+id/checkScrollHorizontal"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Horizontal"
+                android:text="Allow horizontal scrolling"
                 android:textSize="12sp" />
 
             <CheckBox
                 android:id="@+id/checkScrollInvertVertical"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Invert vertical"
+                android:text="Invert vertical direction"
                 android:textSize="12sp" />
 
             <CheckBox
                 android:id="@+id/checkScrollInvertHorizontal"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Invert horizontal"
+                android:text="Invert horizontal direction"
                 android:textSize="12sp" />
         </LinearLayout>
 

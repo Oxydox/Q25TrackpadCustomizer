@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- Header with title and settings button -->
+    <!-- Header -->
     <LinearLayout
         android:orientation="horizontal"
         android:layout_width="match_parent"
@@ -17,18 +17,11 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Q25 Trackpad Customizer"
+            android:text="Custom Q25 Trackpad"
             android:textStyle="bold"
             android:textSize="18sp"
             android:padding="4dp" />
 
-        <ImageButton
-            android:id="@+id/btnSettings"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Settings"
-            android:src="@drawable/baseline_settings_24" />
     </LinearLayout>
 
     <!-- System default mode -->
@@ -52,5 +45,12 @@
         android:layout_marginTop="8dp"
         android:text="This app now uses one global mode and one global quick-toggle cycle. Per-app mode switching has been removed."
         android:textSize="13sp" />
+
+    <Button
+        android:id="@+id/btnSettings"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="Open all settings" />
 
 </LinearLayout>

@@ -1,7 +1,7 @@
 <resources>
-    <string name="app_name">Q25 Trackpad Customizer</string>
+    <string name="app_name">Custom Q25 Trackpad</string>
     <string name="accessibility_service_description">
-        Automatically switches trackpad mode per app using your configured settings.
+        Provides cursor, keyboard, and scrolling controls for the Q25 trackpad.
     </string>
     <string name="shortcut_quick_toggle_short">Quick Toggle</string>
     <string name="shortcut_quick_toggle_long">Quick toggle trackpad mode</string>

@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.SharedPreferences
 import android.graphics.Path
 import android.os.Build
 import android.os.Handler
@@ -20,13 +21,7 @@ import java.util.Locale
 import java.util.concurrent.Executors
 
 /**
- * Tracks foreground app changes and key events, applying trackpad mode and scroll behavior.
- * Supports temporary Keyboard override while editing text, plus hold-key temporary switching.
- *
- * Updated:
- *  - Secondary Hold support (separate mode/key/allow-in-text/double-press).
- *  - Optional "require double press + hold" for Primary Hold and Secondary Hold.
- *  - Optional "Secondary Hold is triggered by Primary Hold double-press + hold".
+ * Applies trackpad modes and translates trackpad input into cursor and scroll behavior.
  */
 class AppSwitchService : AccessibilityService() {
 
@@ -112,6 +107,7 @@ class AppSwitchService : AccessibilityService() {
     private var scrollMode2ControlFile: java.io.File? = null
     private var tapMonitorProcess: Process? = null
     private var tapMonitorReaderThread: Thread? = null
+    private var tapMonitorConfigSignature: String? = null
     private val scrollMode2ControlHandler = Handler(Looper.getMainLooper())
     private var pendingScrollMode2Deactivate: Runnable? = null
     private var tapGestureStartUptime = 0L
@@ -126,6 +122,13 @@ class AppSwitchService : AccessibilityService() {
         finalizeTapGesture()
     }
     private val helperSyncHandler = Handler(Looper.getMainLooper())
+    private val inputPreferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key !in INPUT_HELPER_PREFERENCE_KEYS) return@OnSharedPreferenceChangeListener
+        helperSyncHandler.postDelayed({
+            syncScrollMode2Helper()
+            syncTapMonitor()
+        }, INPUT_PREFERENCE_REFRESH_DELAY_MS)
+    }
     private val helperRefreshReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
@@ -154,7 +157,7 @@ class AppSwitchService : AccessibilityService() {
             if (AppState.currentMode == Mode.SCROLL_MODE_2 || AppState.scrollMode2HelperRunning) {
                 syncScrollMode2Helper()
             }
-            if (shouldUseHeuristicTapClick() || tapMonitorProcess != null) {
+            if (shouldRunMouseHelper() || tapMonitorProcess != null) {
                 syncTapMonitor()
             }
             helperSyncHandler.postDelayed(this, HELPER_SYNC_INTERVAL_MS)
@@ -167,23 +170,18 @@ class AppSwitchService : AccessibilityService() {
 
     override fun onCreate() {
         super.onCreate()
+        activeInstance = this
         prefs = Prefs(this)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(
-                helperRefreshReceiver,
-                IntentFilter().apply {
-                    addAction(ACTION_REFRESH_HELPER_STATE)
-                    addAction(ACTION_APPLY_MODE)
-                },
-                RECEIVER_NOT_EXPORTED
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            registerReceiver(helperRefreshReceiver, IntentFilter().apply {
+        getSharedPreferences(INPUT_PREFS_NAME, MODE_PRIVATE)
+            .registerOnSharedPreferenceChangeListener(inputPreferenceListener)
+        registerReceiver(
+            helperRefreshReceiver,
+            IntentFilter().apply {
                 addAction(ACTION_REFRESH_HELPER_STATE)
                 addAction(ACTION_APPLY_MODE)
-            })
-        }
+            },
+            RECEIVER_NOT_EXPORTED
+        )
     }
 
     override fun onServiceConnected() {
@@ -193,6 +191,9 @@ class AppSwitchService : AccessibilityService() {
             AppState.currentMode = prefs.getLastKnownMode() ?: prefs.getSystemDefaultMode()
         }
         clearLegacyOverrideState()
+        // A root helper can outlive this Android process and retain EVIOCGRAB. Clear any
+        // orphan before starting the helper for the restored mode.
+        stopOrphanedRootHelper()
         stopTapMonitor()
         stopScrollMode2Helper(forceRootKill = true)
         syncScrollMode2Helper()
@@ -203,6 +204,11 @@ class AppSwitchService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        if (activeInstance === this) {
+            activeInstance = null
+        }
+        getSharedPreferences(INPUT_PREFS_NAME, MODE_PRIVATE)
+            .unregisterOnSharedPreferenceChangeListener(inputPreferenceListener)
         clearLegacyOverrideState()
         stopTextOverrideMonitor()
         contentCheckHandler.removeCallbacks(contentCheckRunnable)
@@ -272,7 +278,6 @@ class AppSwitchService : AccessibilityService() {
     }
 
     override fun onInterrupt() {
-        // No-op
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
@@ -382,15 +387,27 @@ class AppSwitchService : AccessibilityService() {
 
     private fun stopTapMonitor() {
         resetTapGesture()
-        tapMonitorProcess?.destroy()
-        tapMonitorProcess?.destroyForcibly()
+        val process = tapMonitorProcess
+        val pidFile = java.io.File(filesDir, TAP_HELPER_PID_FILENAME)
+        execSu("if [ -f ${pidFile.absolutePath} ]; then kill -TERM \$(cat ${pidFile.absolutePath}) 2>/dev/null; rm -f ${pidFile.absolutePath}; fi")
+        process?.let {
+            it.destroy()
+            it.destroyForcibly()
+        }
         tapMonitorProcess = null
         tapMonitorReaderThread?.interrupt()
         tapMonitorReaderThread = null
+        tapMonitorConfigSignature = null
+    }
+
+    private fun stopOrphanedRootHelper() {
+        val pidFile = java.io.File(filesDir, TAP_HELPER_PID_FILENAME)
+        execSu("if [ -f ${pidFile.absolutePath} ]; then kill -TERM \\$(cat ${pidFile.absolutePath}) 2>/dev/null; rm -f ${pidFile.absolutePath}; fi")
+        execSu("pkill -f $SCROLL_MODE_2_HELPER_BASENAME 2>/dev/null || true")
     }
 
     private fun syncTapMonitor() {
-        if (shouldUseHeuristicTapClick()) {
+        if (shouldRunMouseHelper()) {
             startTapMonitorIfNeeded()
         } else {
             stopTapMonitor()
@@ -398,12 +415,46 @@ class AppSwitchService : AccessibilityService() {
     }
 
     private fun startTapMonitorIfNeeded() {
-        if (tapMonitorProcess != null) return
-
         val helperFile = ensureScrollMode2HelperInstalled() ?: return
         trackpadEventPath = trackpadEventPath ?: findTrackpadEventPath() ?: DEFAULT_TRACKPAD_EVENT_PATH
         val eventPath = trackpadEventPath ?: DEFAULT_TRACKPAD_EVENT_PATH
-        val modeSwitchEnabled = prefs.isTrackpadPressModeSwitchEnabled()
+        val clutchEnabled = AppState.currentMode == Mode.MOUSE && prefs.isMouseScrollClutchEnabled()
+        val clutchAutoScrollEnabled = prefs.isClutchAutoScrollEnabled()
+        val clutchAutoScrollSpeed = prefs.getClutchAutoScrollSpeed()
+        val clutchScrollInverted = prefs.isClutchScrollInverted()
+        val clutchHorizontalEnabled = prefs.isClutchHorizontalScrollEnabled()
+        val clutchHorizontalInverted = prefs.isClutchHorizontalScrollInverted()
+        val modeSwitchEnabled = AppState.currentMode == Mode.MOUSE &&
+                prefs.isTrackpadPressModeSwitchEnabled() && !clutchEnabled
+        val dm = resources.displayMetrics
+        val clutchSensitivity = prefs.getGlobalScrollMode2Sensitivity()
+        val clutchScale = when (clutchSensitivity) {
+            ScrollSensitivity.ULTRA_SLOW -> 2.4f
+            ScrollSensitivity.VERY_SLOW -> 3.4f
+            ScrollSensitivity.SLOW -> 4.5f
+            ScrollSensitivity.MEDIUM -> 6.0f
+            ScrollSensitivity.FAST -> 8.0f
+        }
+        val configSignature = listOf(
+            eventPath,
+            modeSwitchEnabled.toString(),
+            clutchEnabled.toString(),
+            dm.widthPixels.toString(),
+            dm.heightPixels.toString(),
+            clutchSensitivity.name,
+            clutchScrollInverted.toString(),
+            clutchAutoScrollEnabled.toString(),
+            clutchAutoScrollSpeed.name,
+            clutchHorizontalEnabled.toString(),
+            clutchHorizontalInverted.toString()
+        ).joinToString("|")
+
+        if (tapMonitorProcess != null && tapMonitorConfigSignature == configSignature) return
+        if (tapMonitorProcess != null) stopTapMonitor()
+
+        // An app/service restart can lose the Java Process handle while the root helper survives.
+        // Remove that orphan before starting a differently configured mode helper.
+        execSu("pkill -f $SCROLL_MODE_2_HELPER_BASENAME 2>/dev/null || true")
 
         try {
             val process = Runtime.getRuntime().exec(
@@ -411,6 +462,9 @@ class AppSwitchService : AccessibilityService() {
                     "su",
                     "-c",
                     buildString {
+                        append("echo \$\$ > ")
+                        append(java.io.File(filesDir, TAP_HELPER_PID_FILENAME).absolutePath)
+                        append("; ")
                         append("exec ")
                         append(helperFile.absolutePath)
                         append(' ')
@@ -419,10 +473,32 @@ class AppSwitchService : AccessibilityService() {
                         if (modeSwitchEnabled) {
                             append(" --mode-switch")
                         }
+                        if (clutchEnabled) {
+                            append(" --scroll-clutch ")
+                            append(dm.widthPixels)
+                            append(' ')
+                            append(dm.heightPixels)
+                            append(' ')
+                            append(String.format(Locale.US, "%.2f", clutchScale))
+                            append(' ')
+                            append(if (clutchScrollInverted) "1" else "0")
+                            append(' ')
+                            append(if (clutchAutoScrollEnabled) "1" else "0")
+                            append(' ')
+                            append(clutchAutoScrollSpeed.stepUnits)
+                            append(' ')
+                            append(clutchAutoScrollSpeed.intervalMs)
+                            append(' ')
+                            append(if (clutchHorizontalEnabled) "1" else "0")
+                            append(' ')
+                            append(if (clutchHorizontalInverted) "1" else "0")
+                            append(' ')
+                        }
                     }
                 )
             )
             tapMonitorProcess = process
+            tapMonitorConfigSignature = configSignature
             val thread = Thread({
                 try {
                     process.inputStream.bufferedReader().useLines { lines ->
@@ -468,6 +544,7 @@ class AppSwitchService : AccessibilityService() {
                     }
                     if (tapMonitorProcess === process) {
                         tapMonitorProcess = null
+                        tapMonitorConfigSignature = null
                     }
                 }
             }, "q25-tap-monitor").apply {
@@ -753,7 +830,14 @@ class AppSwitchService : AccessibilityService() {
     }
 
     private fun shouldUseHeuristicTapClick(): Boolean {
-        return AppState.currentMode == Mode.MOUSE && prefs.isTrackpadPressModeSwitchEnabled()
+        return AppState.currentMode == Mode.MOUSE &&
+                prefs.isTrackpadPressModeSwitchEnabled() &&
+                !prefs.isMouseScrollClutchEnabled()
+    }
+
+    private fun shouldRunMouseHelper(): Boolean {
+        return AppState.currentMode == Mode.MOUSE &&
+                (prefs.isTrackpadPressModeSwitchEnabled() || prefs.isMouseScrollClutchEnabled())
     }
 
     private fun injectSyntheticLeftClick() {
@@ -1873,12 +1957,46 @@ class AppSwitchService : AccessibilityService() {
     }
 
     companion object {
-        const val ACTION_REFRESH_HELPER_STATE = "tech.shroyer.q25trackpadcustomizer.REFRESH_HELPER_STATE"
-        const val ACTION_APPLY_MODE = "tech.shroyer.q25trackpadcustomizer.APPLY_MODE"
+        @Volatile
+        private var activeInstance: AppSwitchService? = null
+
+        fun requestHelperRefresh(context: Context, targetMode: Mode) {
+            val service = activeInstance
+            if (service != null) {
+                service.helperSyncHandler.post {
+                    AppState.currentMode = targetMode
+                    service.syncScrollMode2Helper()
+                    service.syncTapMonitor()
+                    service.syncModeStatusNotification()
+                }
+                return
+            }
+
+            context.sendBroadcast(Intent(ACTION_REFRESH_HELPER_STATE).apply {
+                setPackage(context.packageName)
+                putExtra(EXTRA_TARGET_MODE, targetMode.prefValue)
+            })
+        }
+
+        const val ACTION_REFRESH_HELPER_STATE = "tech.shroyer.q25trackpadcustomizer.custom.REFRESH_HELPER_STATE"
+        const val ACTION_APPLY_MODE = "tech.shroyer.q25trackpadcustomizer.custom.APPLY_MODE"
         const val EXTRA_TARGET_MODE = "target_mode"
         const val EXTRA_FORCE_STOP_SCROLL_MODE_2 = "force_stop_scroll_mode_2"
         const val EXTRA_SHOW_QUICK_TOGGLE_TOAST = "show_quick_toggle_toast"
-        const val SCROLL_MODE_2_HELPER_BASENAME = "trackpad_helper_v2"
+        const val SCROLL_MODE_2_HELPER_BASENAME = "custom_q25_trackpad_helper_v2"
+        private const val TAP_HELPER_PID_FILENAME = "tap_helper.pid"
+        private const val INPUT_PREFS_NAME = "q25_prefs"
+        private const val INPUT_PREFERENCE_REFRESH_DELAY_MS = 150L
+        private val INPUT_HELPER_PREFERENCE_KEYS = setOf(
+            "mouse_scroll_clutch",
+            "trackpad_press_mode_switch",
+            "clutch_auto_scroll",
+            "clutch_auto_scroll_speed",
+            "clutch_scroll_inverted",
+            "clutch_horizontal_scroll",
+            "clutch_horizontal_scroll_inverted",
+            "scroll_mode2_global_sens"
+        )
         private const val TEXT_OVERRIDE_CHECK_INTERVAL_MS = 350L
         private const val DOUBLE_PRESS_TIMEOUT_MS = 320L
         private const val SINGLE_HOLD_ACTIVATE_DELAY_MS = 120L

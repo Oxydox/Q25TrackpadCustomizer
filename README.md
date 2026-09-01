@@ -1,155 +1,100 @@
-# Q25 Trackpad Customizer
+# Custom Q25 Trackpad
 
-Android app (Accessibility Service) for Zinwa Q25.
+Trackpad controls for the Zinwa Q25, an Android restomod of the BlackBerry Classic Q20.
 
-## Fork note
-
-This repository is a custom fork of [shroyertech/Q25TrackpadCustomizer](https://github.com/shroyertech/Q25TrackpadCustomizer), based on the latest upstream release at the time this fork was started.
-
-Main changes in this fork:
-- Added `Scroll mode 2` as a separate low-level touch-scroll mode
-- Added optional trackpad-press mode switching
-- Added optional mouse-mode tap-to-click heuristic
-- Added separate sensitivity controls for cursor mode, scroll wheel mode, and `Scroll mode 2`
-- Added a persistent mode notification option
-- Removed old per-app settings UI and other stale configuration paths to match the current global-only runtime
+This project is a fork of [shroyertech/Q25TrackpadCustomizer](https://github.com/shroyertech/Q25TrackpadCustomizer), based on upstream release `v1.4.2`.
 
 ## Features
-- Global mode selection:
-  - Mouse
-  - Keyboard
-  - Scroll wheel
-  - Scroll mode 2
-- Quick toggle cycle selection with single-mode fallback
-- Scroll wheel customization:
-  - sensitivity
-  - invert vertical
-  - invert horizontal
-  - optional horizontal scrolling
-- Separate cursor sensitivity setting
-- Separate `Scroll mode 2` sensitivity setting
-- Optional trackpad press mode switching
-- Optional mouse-mode tap-to-click heuristic
-- Persistent mode notification option
-- Broadcast receiver for smooth Key Mapper integration
-- Backup & restore settings
-- Initial setup helpers (Settings page)
-  - Test / Grant Root Access (`su -c id`)
-  - Guided Accessibility setup (Restricted Settings flow)
+
+- Mouse, keyboard, scroll wheel, and direct touch-scroll modes
+- Mouse-mode scroll clutch: hold the trackpad button and move to scroll
+- Optional clutch auto-scroll with adjustable speed
+- Independent vertical and horizontal clutch controls
+- Separate cursor, scroll wheel, and direct-scroll sensitivity settings
+- Optional trackpad-button mode switching and mouse tap-to-click
+- Configurable quick-toggle mode cycle
+- Persistent mode notification
+- Settings backup and restore
+
+The fork uses global modes rather than per-app mode rules.
 
 ## Download
-- Source: [astroboii47/Q25TrackpadCustomizer](https://github.com/astroboii47/Q25TrackpadCustomizer)
-- Upstream source: [shroyertech/Q25TrackpadCustomizer](https://github.com/shroyertech/Q25TrackpadCustomizer)
-- Releases for this fork should be published [here](https://github.com/astroboii47/Q25TrackpadCustomizer/releases)
 
-## Setup / Usage
+Install the latest APK from the [Releases page](https://github.com/astroboii47/Q25TrackpadCustomizer/releases/latest).
 
-🚨 **Prerequisite: This app requires root!** 🚨 
-The app also requires enabling its Accessibility Service.
+## Requirements
 
-### 1) Install
-Install the APK from the Releases page.
+- Zinwa Q25 running Android 14 or later
+- Android Accessibility Service enabled for the app
+- Root access through KernelSU, Magisk, or an equivalent `su` provider
 
-### 2) Enable the Accessibility Service (Restricted Settings flow)
-Android will require allowing “restricted settings” before the Accessibility toggle can be enabled.
+Root is used to:
 
-1. Go to **Settings → Accessibility**
-2. Tap **Q25 Trackpad Customizer** (it may be grayed out)
-   - This will show a **"Restricted settings"** warning
-3. Go to **Settings → Apps → Q25 Trackpad Customizer**
-4. Tap the **⋮ (3 dots)** menu (top-right) → **Allow restricted settings**
-5. Enter your PIN/passcode
-6. Go back to **Settings → Accessibility → Q25 Trackpad Customizer → Enable**
+- read and write `/proc/touchpad/touchpad_mode`
+- read the trackpad input device under `/dev/input`
+- create virtual mouse, keyboard, and touchscreen devices through `/dev/uinput`
+- start and stop the bundled native input helper
 
-> Tip: The app includes a step-by-step setup wizard and a button in Settings (**Initial setup > Accessibility service setup**) that guides you through the above steps.
+## Setup
 
-### 3) Grant Root Access
-Grant root access in your root manager (KernelSU, Magisk, etc).
+1. Install the APK from the Releases page.
+2. Open the app and grant root access when requested.
+3. Enable the accessibility service using **Settings > Initial setup > Accessibility service setup**.
+4. If Android blocks the service, open the app's system App Info page, choose **Allow restricted settings**, then enable the service again.
+5. Choose the active trackpad mode at the top of the app's Settings page.
 
-- The app requests root using: `su -c id`
-- This serves as both a "check" for root access, and also would prompt apps like Magisk to allow root access if not already granted.
-- If you don’t see a prompt or you previously denied it, you can re-check anytime:
-  - **Settings → Initial setup → Test / Grant Root Access**
+## Mouse Scroll Clutch
+
+Enable **Mouse mode scroll clutch** in Settings, then use it from Mouse mode:
+
+- Press and release without moving to click.
+- Press and hold the trackpad button, then move on the trackpad to scroll instead of moving the cursor.
+- Keep holding and move in either direction to continue scrolling.
+- Release the button to stop scrolling and return to normal cursor movement.
+- Enable auto-scroll if scrolling should continue while the button remains held.
+- Horizontal scrolling and direction inversion are optional.
+
+Trackpad-button mode switching and the scroll clutch are mutually exclusive because both use the same physical press.
 
 ## Quick Toggle
 
-Quick Toggle can be triggered from:
-- the built-in shortcut/activity
-- the broadcast receiver for apps like Key Mapper
-- the trackpad press itself, if you enable that option in Settings
+The Quick Toggle shortcut can be triggered by the launcher shortcut, the optional trackpad-button setting, or a broadcast from an automation app such as Key Mapper.
 
-### Mode selection
-Choose what Quick Toggle cycles through:
-- Mouse
-- Keyboard
-- Scroll Wheel
-- Scroll mode 2
+Broadcast action:
 
-- If you pick multiple modes, Quick Toggle cycles through only those modes.
-- If only one mode is selected, Quick Toggle uses the selected Single-Mode Fallback so it doesn’t “do nothing.”
-
-### Single-Mode Fallback (Global Setting; only applies when only 1 mode is selected)
-Example: Quick Toggle is set to **Keyboard only**
-  - In Mouse/Scroll Wheel/Scroll mode 2 > Quick Toggle switches to Keyboard
-  - Already in Keyboard mode > Quick Toggle switches to your selected Fallback mode
-
-### Default mode is always part of the cycle
-The app’s global default mode is always reachable.
-
-## Notes
-- This app uses an AccessibilityService to monitor the foreground app and focused views.
-- Scroll wheel mode maps DPAD keys (keyboard mode) to scroll gestures.
-- `Scroll mode 2` uses a low-level helper path and requires root.
-- The current fork is tuned for global/manual mode switching rather than per-app behavior.
-
-## FAQ
-
-### Why did mode switching or scrolling stop working after updating?
-You need to re-enable the Accessibility Service after updating:
-- **Settings > Accessibility > Q25 Trackpad Customizer > Enable**
-
-### How can I disable the pop ups when it switches modes?
-You can disable toasts individually on the Settings page, or enable the persistent mode notification instead.
-
-### How do I use this with Key Mapper?
-Use the broadcast receiver action:
-
-`tech.shroyer.q25trackpadcustomizer.action.QUICK_TOGGLE`
+```text
+tech.shroyer.q25trackpadcustomizer.custom.action.QUICK_TOGGLE
+```
 
 Package:
 
-`tech.shroyer.q25trackpadcustomizer`
+```text
+tech.shroyer.q25trackpadcustomizer.custom
+```
 
-Receiver/class:
+Receiver:
 
-`tech.shroyer.q25trackpadcustomizer.QuickToggleReceiver`
+```text
+tech.shroyer.q25trackpadcustomizer.QuickToggleReceiver
+```
 
-This is lighter than launching the activity-based shortcut.
+The active-mode selector changes the current and default mode immediately. The Quick Toggle checkboxes only choose which modes the shortcut cycles through.
 
-### What is Scroll mode 2?
-`Scroll mode 2` is the low-level touch-scroll mode added in this fork. It is intended to feel more like direct screen swiping than the original scroll wheel mode.
+## Building
 
-### Why doesn’t Magisk prompt me to allow root?
-Magisk typically prompts only when the app actually runs `su`. Use:
-- **Settings > Initial setup > Test / Grant Root Access**
+The project builds with Android Studio or the Gradle wrapper. The native helper requires the Android NDK.
 
-If you previously denied root and Magisk remembered it, re-enable it in:
-- **Magisk > Superuser > Q25 Trackpad Customizer > Allow**
+```sh
+./gradlew :app:assembleDebug
+```
 
-### I don’t see the “⋮ / Allow restricted settings” option in App Info
-You likely missed the step where you tap the app entry in **Accessibility** first (that’s what triggers the restricted warning).  
-Go back to:
-- **Settings > Accessibility > Q25 Trackpad Customizer**  
-Then return to App Info and check again.
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## License
+
 See [LICENSE](LICENSE).
 
-## Donations
-- If you feel this app has improved your experience with your Q25, consider donating to the WVU Cancer Institute
-- You can make a donation [here](https://give.wvu.edu/give/430764/#!/donation/checkout)
-- You can read more about the WVU Cancer Institute [here](https://give.wvu.edu/campaign/wvu-cancer-institute/c430764)
-- Thank you <3
+## Attribution
 
-## Attributions
-- App icon created by WhoCon from [FlatIcon](https://www.flaticon.com/free-icons/toggle)
+- Original project: [shroyertech/Q25TrackpadCustomizer](https://github.com/shroyertech/Q25TrackpadCustomizer)
+- App icon by WhoCon from [Flaticon](https://www.flaticon.com/free-icons/toggle)

@@ -37,14 +37,14 @@
             android:theme="@android:style/Theme.NoDisplay"
             android:noHistory="true"
             android:excludeFromRecents="true"
-            android:taskAffinity="tech.shroyer.q25trackpadcustomizer.QuickToggle"
+            android:taskAffinity="tech.shroyer.q25trackpadcustomizer.custom.QuickToggle"
             android:launchMode="singleTask" />
 
         <receiver
             android:name=".QuickToggleReceiver"
             android:exported="true">
             <intent-filter>
-                <action android:name="tech.shroyer.q25trackpadcustomizer.action.QUICK_TOGGLE" />
+                <action android:name="tech.shroyer.q25trackpadcustomizer.custom.action.QUICK_TOGGLE" />
             </intent-filter>
         </receiver>
 
@@ -80,7 +80,7 @@
             android:theme="@android:style/Theme.NoDisplay"
             android:noHistory="true"
             android:excludeFromRecents="true"
-            android:taskAffinity="tech.shroyer.q25trackpadcustomizer.Toast"
+            android:taskAffinity="tech.shroyer.q25trackpadcustomizer.custom.Toast"
             android:launchMode="singleTask" />
 
     </application>

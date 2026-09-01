@@ -3,18 +3,16 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-import java.io.ByteArrayOutputStream
-
 android {
     namespace = "tech.shroyer.q25trackpadcustomizer"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "tech.shroyer.q25trackpadcustomizer"
-        minSdk = 21
+        applicationId = "tech.shroyer.q25trackpadcustomizer.custom"
+        minSdk = 34
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.4.2"
+        versionCode = 2
+        versionName = "1.5.0"
     }
 
     buildTypes {
@@ -72,6 +70,10 @@ val buildTrackpadHelper by tasks.registering(Exec::class) {
 }
 
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
+    dependsOn(buildTrackpadHelper)
+}
+
+tasks.matching { it.name.contains("Lint", ignoreCase = true) }.configureEach {
     dependsOn(buildTrackpadHelper)
 }
 

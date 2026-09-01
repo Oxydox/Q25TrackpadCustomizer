@@ -47,6 +47,55 @@ class Prefs(context: Context) {
         prefs.edit().putBoolean(KEY_TRACKPAD_PRESS_MODE_SWITCH, enabled).apply()
     }
 
+    fun isMouseScrollClutchEnabled(): Boolean {
+        return prefs.getBoolean(KEY_MOUSE_SCROLL_CLUTCH, false)
+    }
+
+    fun setMouseScrollClutchEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_MOUSE_SCROLL_CLUTCH, enabled).apply()
+    }
+
+    fun isClutchAutoScrollEnabled(): Boolean {
+        return prefs.getBoolean(KEY_CLUTCH_AUTO_SCROLL, false)
+    }
+
+    fun setClutchAutoScrollEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_CLUTCH_AUTO_SCROLL, enabled).apply()
+    }
+
+    fun getClutchAutoScrollSpeed(): ClutchAutoScrollSpeed {
+        val value = prefs.getInt(KEY_CLUTCH_AUTO_SCROLL_SPEED, ClutchAutoScrollSpeed.MEDIUM.prefValue)
+        return ClutchAutoScrollSpeed.fromPrefValue(value)
+    }
+
+    fun setClutchAutoScrollSpeed(speed: ClutchAutoScrollSpeed) {
+        prefs.edit().putInt(KEY_CLUTCH_AUTO_SCROLL_SPEED, speed.prefValue).apply()
+    }
+
+    fun isClutchScrollInverted(): Boolean {
+        return prefs.getBoolean(KEY_CLUTCH_SCROLL_INVERTED, false)
+    }
+
+    fun setClutchScrollInverted(inverted: Boolean) {
+        prefs.edit().putBoolean(KEY_CLUTCH_SCROLL_INVERTED, inverted).apply()
+    }
+
+    fun isClutchHorizontalScrollEnabled(): Boolean {
+        return prefs.getBoolean(KEY_CLUTCH_HORIZONTAL_SCROLL, false)
+    }
+
+    fun setClutchHorizontalScrollEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_CLUTCH_HORIZONTAL_SCROLL, enabled).apply()
+    }
+
+    fun isClutchHorizontalScrollInverted(): Boolean {
+        return prefs.getBoolean(KEY_CLUTCH_HORIZONTAL_SCROLL_INVERTED, false)
+    }
+
+    fun setClutchHorizontalScrollInverted(inverted: Boolean) {
+        prefs.edit().putBoolean(KEY_CLUTCH_HORIZONTAL_SCROLL_INVERTED, inverted).apply()
+    }
+
     // ---- Last-known logical mode ----
     // Avoids ambiguous /proc reads and improves restore reliability.
 
@@ -739,6 +788,12 @@ class Prefs(context: Context) {
         private const val KEY_CURSOR_GLOBAL_SENS = "cursor_global_sens"
         private const val KEY_SCROLL_MODE2_GLOBAL_SENS = "scroll_mode2_global_sens"
         private const val KEY_TRACKPAD_PRESS_MODE_SWITCH = "trackpad_press_mode_switch"
+        private const val KEY_MOUSE_SCROLL_CLUTCH = "mouse_scroll_clutch"
+        private const val KEY_CLUTCH_AUTO_SCROLL = "clutch_auto_scroll"
+        private const val KEY_CLUTCH_AUTO_SCROLL_SPEED = "clutch_auto_scroll_speed"
+        private const val KEY_CLUTCH_SCROLL_INVERTED = "clutch_scroll_inverted"
+        private const val KEY_CLUTCH_HORIZONTAL_SCROLL = "clutch_horizontal_scroll"
+        private const val KEY_CLUTCH_HORIZONTAL_SCROLL_INVERTED = "clutch_horizontal_scroll_inverted"
 
         private const val PREFIX_SCROLL_APP = "scroll_app_"
         private fun keyScrollAppSens(pkg: String) = "scroll_app_sens_$pkg"
@@ -757,9 +812,7 @@ class Prefs(context: Context) {
             // Popular keyboards
             "com.blackberry.keyboard",
             "com.google.android.inputmethod.latin", // Gboard
-            "com.touchtype.swiftkey",            // SwiftKey
-            "it.srik.TypeQ25",                  // TypeQ25
-            "com.duc1607.q25keyboard"           // Dave's Q25 Keyboard
+            "com.touchtype.swiftkey" // SwiftKey
         )
 
         fun applyThemeFromPrefs(context: Context) {

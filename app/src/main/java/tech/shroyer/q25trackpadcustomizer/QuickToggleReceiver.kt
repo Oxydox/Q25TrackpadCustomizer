@@ -11,6 +11,6 @@ class QuickToggleReceiver : BroadcastReceiver() {
     }
 
     companion object {
-        const val ACTION_QUICK_TOGGLE = "tech.shroyer.q25trackpadcustomizer.action.QUICK_TOGGLE"
+        const val ACTION_QUICK_TOGGLE = "tech.shroyer.q25trackpadcustomizer.custom.action.QUICK_TOGGLE"
     }
 }

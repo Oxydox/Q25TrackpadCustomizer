@@ -27,6 +27,7 @@ class SettingsActivity : AppCompatActivity() {
 
     // Header
     private lateinit var tvSettingsVersion: TextView
+    private lateinit var spinnerActiveMode: Spinner
 
     // Initial Setup
     private lateinit var btnTestRootAccess: Button
@@ -52,6 +53,13 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var spinnerCursorSensitivity: Spinner
     private lateinit var spinnerScrollMode2Sensitivity: Spinner
     private lateinit var checkTrackpadPressModeSwitch: CheckBox
+    private lateinit var checkMouseScrollClutch: CheckBox
+    private lateinit var checkClutchAutoScroll: CheckBox
+    private lateinit var tvClutchAutoScrollSpeedLabel: TextView
+    private lateinit var spinnerClutchAutoScrollSpeed: Spinner
+    private lateinit var checkClutchInvertScroll: CheckBox
+    private lateinit var checkClutchHorizontalScroll: CheckBox
+    private lateinit var checkClutchHorizontalInvertScroll: CheckBox
     private lateinit var checkScrollHorizontal: CheckBox
     private lateinit var checkScrollInvertVertical: CheckBox
     private lateinit var checkScrollInvertHorizontal: CheckBox
@@ -110,11 +118,33 @@ class SettingsActivity : AppCompatActivity() {
         "Fast"
     )
 
+    private val clutchAutoScrollSpeedOptions = listOf(
+        ClutchAutoScrollSpeed.SLOW,
+        ClutchAutoScrollSpeed.MEDIUM,
+        ClutchAutoScrollSpeed.FAST,
+        ClutchAutoScrollSpeed.FASTER
+    )
+
+    private val clutchAutoScrollSpeedLabels = listOf(
+        "Slow",
+        "Medium",
+        "Fast",
+        "Faster"
+    )
+
     private val quickToggleFallbackOptions = listOf(
         Mode.MOUSE,
         Mode.KEYBOARD,
         Mode.SCROLL_WHEEL,
         Mode.SCROLL_MODE_2
+    )
+
+    private val activeModeOptions = quickToggleFallbackOptions
+    private val activeModeLabels = listOf(
+        "Mouse / cursor",
+        "Keyboard",
+        "Scroll wheel",
+        "Scroll mode 2"
     )
 
     private val quickToggleFallbackLabels = listOf(
@@ -180,6 +210,7 @@ class SettingsActivity : AppCompatActivity() {
 
         // Header
         tvSettingsVersion = findViewById(R.id.tvSettingsVersion)
+        spinnerActiveMode = findViewById(R.id.spinnerActiveMode)
         tvSettingsVersion.text = "v${getAppVersionName()}"
 
         // Initial setup buttons
@@ -206,6 +237,13 @@ class SettingsActivity : AppCompatActivity() {
         spinnerCursorSensitivity = findViewById(R.id.spinnerCursorSensitivity)
         spinnerScrollMode2Sensitivity = findViewById(R.id.spinnerScrollMode2Sensitivity)
         checkTrackpadPressModeSwitch = findViewById(R.id.checkTrackpadPressModeSwitch)
+        checkMouseScrollClutch = findViewById(R.id.checkMouseScrollClutch)
+        checkClutchAutoScroll = findViewById(R.id.checkClutchAutoScroll)
+        tvClutchAutoScrollSpeedLabel = findViewById(R.id.tvClutchAutoScrollSpeedLabel)
+        spinnerClutchAutoScrollSpeed = findViewById(R.id.spinnerClutchAutoScrollSpeed)
+        checkClutchInvertScroll = findViewById(R.id.checkClutchInvertScroll)
+        checkClutchHorizontalScroll = findViewById(R.id.checkClutchHorizontalScroll)
+        checkClutchHorizontalInvertScroll = findViewById(R.id.checkClutchHorizontalInvertScroll)
         checkScrollHorizontal = findViewById(R.id.checkScrollHorizontal)
         checkScrollInvertVertical = findViewById(R.id.checkScrollInvertVertical)
         checkScrollInvertHorizontal = findViewById(R.id.checkScrollInvertHorizontal)
@@ -224,6 +262,7 @@ class SettingsActivity : AppCompatActivity() {
         setupInitialSetupSection()
 
         setupToasts()
+        setupActiveModeSelector()
         setupQuickToggleSettings()
         setupThemeSpinner()
         setupBackupRestore()
@@ -249,6 +288,12 @@ class SettingsActivity : AppCompatActivity() {
             checkToastDefault.isChecked = prefs.isToastDefaultModeEnabled()
             checkToastHoldKey.isChecked = prefs.isToastHoldKeyEnabled()
             checkModeStatusNotification.isChecked = prefs.isModeStatusNotificationEnabled()
+
+            val activeMode = AppState.currentMode ?: prefs.getLastKnownMode() ?: prefs.getSystemDefaultMode()
+            val activeModeIndex = activeModeOptions.indexOf(activeMode).coerceAtLeast(0)
+            if (spinnerActiveMode.selectedItemPosition != activeModeIndex) {
+                spinnerActiveMode.setSelection(activeModeIndex, false)
+            }
 
             // Quick Toggle global modes
             val qt = prefs.getGlobalQuickToggleModes()
@@ -287,6 +332,16 @@ class SettingsActivity : AppCompatActivity() {
                 spinnerScrollMode2Sensitivity.setSelection(scrollMode2Idx, false)
             }
             checkTrackpadPressModeSwitch.isChecked = prefs.isTrackpadPressModeSwitchEnabled()
+            checkMouseScrollClutch.isChecked = prefs.isMouseScrollClutchEnabled()
+            checkClutchAutoScroll.isChecked = prefs.isClutchAutoScrollEnabled()
+            val clutchSpeedIndex = clutchAutoScrollSpeedOptions.indexOf(prefs.getClutchAutoScrollSpeed()).coerceAtLeast(0)
+            if (spinnerClutchAutoScrollSpeed.selectedItemPosition != clutchSpeedIndex) {
+                spinnerClutchAutoScrollSpeed.setSelection(clutchSpeedIndex, false)
+            }
+            checkClutchInvertScroll.isChecked = prefs.isClutchScrollInverted()
+            checkClutchHorizontalScroll.isChecked = prefs.isClutchHorizontalScrollEnabled()
+            checkClutchHorizontalInvertScroll.isChecked = prefs.isClutchHorizontalScrollInverted()
+            updateClutchOptionsEnabled()
             checkScrollHorizontal.isChecked = scroll.horizontalEnabled
             checkScrollInvertVertical.isChecked = scroll.invertVertical
             checkScrollInvertHorizontal.isChecked = scroll.invertHorizontal
@@ -826,6 +881,25 @@ If you’re using something else, look for a “Superuser / SU” permission lis
 
     // ---------- Quick Toggle ----------
 
+    private fun setupActiveModeSelector() {
+        val adapter = ArrayAdapter(this, AndroidR.layout.simple_spinner_item, activeModeLabels)
+        adapter.setDropDownViewResource(AndroidR.layout.simple_spinner_dropdown_item)
+        spinnerActiveMode.adapter = adapter
+        spinnerActiveMode.setOnItemSelectedListenerSimple { position ->
+            if (suppressUiListeners) return@setOnItemSelectedListenerSimple
+            applyActiveMode(activeModeOptions[position])
+        }
+    }
+
+    private fun applyActiveMode(mode: Mode) {
+        prefs.setSystemDefaultMode(mode)
+        sendBroadcast(Intent(AppSwitchService.ACTION_APPLY_MODE).apply {
+            setPackage(packageName)
+            putExtra(AppSwitchService.EXTRA_TARGET_MODE, mode.prefValue)
+            putExtra(AppSwitchService.EXTRA_SHOW_QUICK_TOGGLE_TOAST, false)
+        })
+    }
+
     private fun setupQuickToggleSettings() {
         val fbAdapter = ArrayAdapter(this, AndroidR.layout.simple_spinner_item, quickToggleFallbackLabels)
         fbAdapter.setDropDownViewResource(AndroidR.layout.simple_spinner_dropdown_item)
@@ -967,10 +1041,18 @@ If you’re using something else, look for a “Superuser / SU” permission lis
         scrollMode2Adapter.setDropDownViewResource(AndroidR.layout.simple_spinner_dropdown_item)
         spinnerScrollMode2Sensitivity.adapter = scrollMode2Adapter
 
+        val clutchSpeedAdapter = ArrayAdapter(this, AndroidR.layout.simple_spinner_item, clutchAutoScrollSpeedLabels)
+        clutchSpeedAdapter.setDropDownViewResource(AndroidR.layout.simple_spinner_dropdown_item)
+        spinnerClutchAutoScrollSpeed.adapter = clutchSpeedAdapter
+
         val current = prefs.getGlobalScrollSettings()
         spinnerScrollSensitivity.setSelection(scrollSensOptions.indexOf(current.sensitivity).coerceAtLeast(0), false)
         spinnerCursorSensitivity.setSelection(cursorSensOptions.indexOf(prefs.getGlobalCursorSensitivity()).coerceAtLeast(0), false)
         spinnerScrollMode2Sensitivity.setSelection(scrollSensOptions.indexOf(prefs.getGlobalScrollMode2Sensitivity()).coerceAtLeast(0), false)
+        spinnerClutchAutoScrollSpeed.setSelection(
+            clutchAutoScrollSpeedOptions.indexOf(prefs.getClutchAutoScrollSpeed()).coerceAtLeast(0),
+            false
+        )
 
         spinnerScrollSensitivity.setOnItemSelectedListenerSimple { position ->
             if (suppressUiListeners) return@setOnItemSelectedListenerSimple
@@ -989,12 +1071,55 @@ If you’re using something else, look for a “Superuser / SU” permission lis
         checkTrackpadPressModeSwitch.setOnCheckedChangeListener { _, isChecked ->
             if (suppressUiListeners) return@setOnCheckedChangeListener
             prefs.setTrackpadPressModeSwitchEnabled(isChecked)
-            sendBroadcast(Intent(AppSwitchService.ACTION_REFRESH_HELPER_STATE).apply {
-                setPackage(packageName)
-                val mode = AppState.currentMode ?: prefs.getLastKnownMode() ?: prefs.getSystemDefaultMode()
-                putExtra(AppSwitchService.EXTRA_TARGET_MODE, mode.prefValue)
-            })
+            if (isChecked && prefs.isMouseScrollClutchEnabled()) {
+                prefs.setMouseScrollClutchEnabled(false)
+                suppressUiListeners = true
+                checkMouseScrollClutch.isChecked = false
+                suppressUiListeners = false
+            }
+            updateClutchOptionsEnabled()
+            refreshInputHelper()
         }
+        checkMouseScrollClutch.setOnCheckedChangeListener { _, isChecked ->
+            if (suppressUiListeners) return@setOnCheckedChangeListener
+            prefs.setMouseScrollClutchEnabled(isChecked)
+            if (isChecked && prefs.isTrackpadPressModeSwitchEnabled()) {
+                prefs.setTrackpadPressModeSwitchEnabled(false)
+                suppressUiListeners = true
+                checkTrackpadPressModeSwitch.isChecked = false
+                suppressUiListeners = false
+            }
+            updateClutchOptionsEnabled()
+            refreshInputHelper()
+        }
+        checkClutchAutoScroll.setOnCheckedChangeListener { _, isChecked ->
+            if (suppressUiListeners) return@setOnCheckedChangeListener
+            prefs.setClutchAutoScrollEnabled(isChecked)
+            updateClutchOptionsEnabled()
+            refreshInputHelper()
+        }
+        spinnerClutchAutoScrollSpeed.setOnItemSelectedListenerSimple { position ->
+            if (suppressUiListeners) return@setOnItemSelectedListenerSimple
+            prefs.setClutchAutoScrollSpeed(clutchAutoScrollSpeedOptions[position])
+            refreshInputHelper()
+        }
+        checkClutchInvertScroll.setOnCheckedChangeListener { _, isChecked ->
+            if (suppressUiListeners) return@setOnCheckedChangeListener
+            prefs.setClutchScrollInverted(isChecked)
+            refreshInputHelper()
+        }
+        checkClutchHorizontalScroll.setOnCheckedChangeListener { _, isChecked ->
+            if (suppressUiListeners) return@setOnCheckedChangeListener
+            prefs.setClutchHorizontalScrollEnabled(isChecked)
+            updateClutchOptionsEnabled()
+            refreshInputHelper()
+        }
+        checkClutchHorizontalInvertScroll.setOnCheckedChangeListener { _, isChecked ->
+            if (suppressUiListeners) return@setOnCheckedChangeListener
+            prefs.setClutchHorizontalScrollInverted(isChecked)
+            refreshInputHelper()
+        }
+        updateClutchOptionsEnabled()
 
         checkScrollHorizontal.isChecked = current.horizontalEnabled
         checkScrollInvertVertical.isChecked = current.invertVertical
@@ -1012,6 +1137,24 @@ If you’re using something else, look for a “Superuser / SU” permission lis
             if (suppressUiListeners) return@setOnCheckedChangeListener
             prefs.setGlobalScrollInvertHorizontal(isChecked)
         }
+    }
+
+    private fun refreshInputHelper() {
+        val mode = AppState.currentMode ?: prefs.getLastKnownMode() ?: prefs.getSystemDefaultMode()
+        Handler(Looper.getMainLooper()).postDelayed({
+            AppSwitchService.requestHelperRefresh(this, mode)
+        }, 150L)
+    }
+
+    private fun updateClutchOptionsEnabled() {
+        val clutchEnabled = checkMouseScrollClutch.isChecked
+        val autoEnabled = clutchEnabled && checkClutchAutoScroll.isChecked
+        checkClutchAutoScroll.isEnabled = clutchEnabled
+        checkClutchInvertScroll.isEnabled = clutchEnabled
+        checkClutchHorizontalScroll.isEnabled = clutchEnabled
+        checkClutchHorizontalInvertScroll.isEnabled = clutchEnabled && checkClutchHorizontalScroll.isChecked
+        tvClutchAutoScrollSpeedLabel.isEnabled = autoEnabled
+        spinnerClutchAutoScrollSpeed.isEnabled = autoEnabled
     }
 
     // ---------- Backup & Restore ----------

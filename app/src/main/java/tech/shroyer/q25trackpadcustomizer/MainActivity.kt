@@ -10,7 +10,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.widget.ArrayAdapter
 import android.view.ViewGroup
-import android.widget.ImageButton
+import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
@@ -26,7 +26,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var prefs: Prefs
 
     private lateinit var spinnerSystemDefault: Spinner
-    private lateinit var btnSettings: ImageButton
+    private lateinit var btnSettings: Button
 
     private val systemDefaultOptions = listOf(
         Mode.MOUSE,
