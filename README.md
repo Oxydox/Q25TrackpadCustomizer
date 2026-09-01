@@ -90,6 +90,10 @@ The project builds with Android Studio or the Gradle wrapper. The native helper 
 
 The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
+## Support development
+
+If Q25 Trackpad Enhanced is useful to you, you can support continued development on [Ko-fi](https://ko-fi.com/astroboii47).
+
 ## License
 
 See [LICENSE](LICENSE).
