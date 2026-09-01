@@ -2,6 +2,12 @@
 
 Trackpad controls for the Zinwa Q25, an Android restomod of the BlackBerry Classic Q20.
 
+<p align="center">
+  <a href="https://ko-fi.com/astroboii47">
+    <img src="docs/assets/kofi-button.png" height="36" alt="Support Q25 Trackpad Enhanced on Ko-fi">
+  </a>
+</p>
+
 This project is a fork of [shroyertech/Q25TrackpadCustomizer](https://github.com/shroyertech/Q25TrackpadCustomizer), based on upstream release `v1.4.2`.
 
 ## Features
@@ -89,10 +95,6 @@ The project builds with Android Studio or the Gradle wrapper. The native helper 
 ```
 
 The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
-
-## Support development
-
-If Q25 Trackpad Enhanced is useful to you, you can support continued development on [Ko-fi](https://ko-fi.com/astroboii47).
 
 ## License
 
