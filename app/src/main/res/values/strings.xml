@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Custom Q25 Trackpad</string>
+    <string name="app_name">Q25 Trackpad Enhanced</string>
     <string name="accessibility_service_description">
         Provides cursor, keyboard, and scrolling controls for the Q25 trackpad.
     </string>

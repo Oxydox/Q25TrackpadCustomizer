@@ -1,4 +1,4 @@
-# Custom Q25 Trackpad
+# Q25 Trackpad Enhanced
 
 Trackpad controls for the Zinwa Q25, an Android restomod of the BlackBerry Classic Q20.
 
