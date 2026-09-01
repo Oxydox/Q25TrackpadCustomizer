@@ -4,7 +4,7 @@ Trackpad controls for the Zinwa Q25, an Android restomod of the BlackBerry Class
 
 <p align="center">
   <a href="https://ko-fi.com/astroboii47">
-    <img src="docs/assets/kofi-button.png" height="36" alt="Support Q25 Trackpad Enhanced on Ko-fi">
+    <img src="https://raw.githubusercontent.com/astroboii47/Commander/main/docs/assets/kofi-button.png" height="36" alt="Support Q25 Trackpad Enhanced on Ko-fi">
   </a>
 </p>
 
