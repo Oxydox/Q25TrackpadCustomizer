@@ -1,0 +1,468 @@
+package tech.shroyer.q25trackpadcustomizer
+
+import android.R as AndroidR
+import android.content.ActivityNotFoundException
+import android.content.ComponentName
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.provider.Settings
+import android.widget.ArrayAdapter
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Spinner
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var prefs: Prefs
+
+    private lateinit var spinnerSystemDefault: Spinner
+    private lateinit var btnSettings: Button
+
+    private val systemDefaultOptions = listOf(
+        Mode.MOUSE,
+        Mode.KEYBOARD,
+        Mode.SCROLL_WHEEL,
+        Mode.SCROLL_MODE_2
+    )
+
+    private val systemDefaultLabels = listOf(
+        "Mouse mode",
+        "Keyboard mode",
+        "Scroll wheel mode",
+        "Scroll mode 2"
+    )
+
+    // Prevents spinner refresh from writing prefs
+    private var suppressSystemDefaultListener = false
+
+    // ---- Setup / prompts ----
+
+    private var firstLaunchFlowPending = false
+    private var hasShownFirstLaunchWizardThisActivity = false
+    private var hasShownMissingPromptThisActivity = false
+
+    // Prevent wizard dialogs from stacking
+    private var wizardDialogShowing = false
+
+    companion object {
+        private const val SHARED_PREFS_NAME = "q25_prefs" // same name Prefs uses
+        private const val KEY_SETUP_WIZARD_SHOWN = "setup_wizard_shown_v1"
+
+        // Shared between MainActivity + SettingsActivity
+        private const val KEY_A11Y_WIZARD_STEP = "a11y_wizard_step_v1"
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        Prefs.applyThemeFromPrefs(this)
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+
+        prefs = Prefs(this)
+
+        spinnerSystemDefault = findViewById(R.id.spinnerSystemDefault)
+        btnSettings = findViewById(R.id.btnSettings)
+
+        setupSystemDefaultSpinner()
+        setupSettingsButton()
+
+        // First launch flow flag
+        val sp = getSharedPreferences(SHARED_PREFS_NAME, MODE_PRIVATE)
+        firstLaunchFlowPending = !sp.getBoolean(KEY_SETUP_WIZARD_SHOWN, false)
+        if (firstLaunchFlowPending) {
+            sp.edit().putBoolean(KEY_SETUP_WIZARD_SHOWN, true).apply()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+
+        // Re-sync global UI from prefs
+        refreshSystemDefaultSpinnerFromPrefs()
+
+        // If the user is mid-accessibility wizard, continue it and skip other prompts.
+        if (maybeContinueAccessibilityWizard()) {
+            firstLaunchFlowPending = false
+            return
+        }
+
+        // Requirements check (Shizuku + accessibility)
+        runRequirementsCheckAndMaybePrompt(isFirstLaunch = firstLaunchFlowPending)
+        firstLaunchFlowPending = false
+    }
+
+    private fun setupSettingsButton() {
+        btnSettings.setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
+    }
+
+    private fun setupSystemDefaultSpinner() {
+        val adapter = ArrayAdapter(
+            this,
+            AndroidR.layout.simple_spinner_item,
+            systemDefaultLabels
+        )
+        adapter.setDropDownViewResource(AndroidR.layout.simple_spinner_dropdown_item)
+        spinnerSystemDefault.adapter = adapter
+
+        val current = prefs.getSystemDefaultMode()
+        val index = systemDefaultOptions.indexOf(current).coerceAtLeast(0)
+
+        suppressSystemDefaultListener = true
+        spinnerSystemDefault.setSelection(index, false)
+        suppressSystemDefaultListener = false
+
+        spinnerSystemDefault.setOnItemSelectedListenerSimple { position ->
+            if (suppressSystemDefaultListener) return@setOnItemSelectedListenerSimple
+            val mode = systemDefaultOptions[position]
+            prefs.setSystemDefaultMode(mode)
+        }
+    }
+
+    private fun refreshSystemDefaultSpinnerFromPrefs() {
+        if (!::spinnerSystemDefault.isInitialized) return
+        val current = prefs.getSystemDefaultMode()
+        val desiredIndex = systemDefaultOptions.indexOf(current).coerceAtLeast(0)
+
+        if (spinnerSystemDefault.selectedItemPosition != desiredIndex) {
+            suppressSystemDefaultListener = true
+            spinnerSystemDefault.setSelection(desiredIndex, false)
+            suppressSystemDefaultListener = false
+        }
+    }
+
+    // -------------------------------
+    // Accessibility step-by-step wizard
+    // -------------------------------
+
+    private fun getA11yWizardStep(): Int {
+        val sp = getSharedPreferences(SHARED_PREFS_NAME, MODE_PRIVATE)
+        return sp.getInt(KEY_A11Y_WIZARD_STEP, 0)
+    }
+
+    private fun setA11yWizardStep(step: Int) {
+        val sp = getSharedPreferences(SHARED_PREFS_NAME, MODE_PRIVATE)
+        sp.edit().putInt(KEY_A11Y_WIZARD_STEP, step).apply()
+    }
+
+    private fun cancelAccessibilityWizard() {
+        setA11yWizardStep(0)
+    }
+
+    private fun beginAccessibilityWizard() {
+        setA11yWizardStep(1)
+        showAccessibilityWizardStep1()
+    }
+
+    private fun maybeContinueAccessibilityWizard(): Boolean {
+        if (wizardDialogShowing) return true
+
+        val step = getA11yWizardStep()
+        if (step == 0) return false
+
+        if (isAccessibilityEnabled()) {
+            cancelAccessibilityWizard()
+            return false
+        }
+
+        when (step) {
+            1 -> showAccessibilityWizardStep1()
+            2 -> showAccessibilityWizardStep2()
+            3 -> showAccessibilityWizardStep3()
+            4 -> showAccessibilityWizardStillNotEnabled()
+            else -> cancelAccessibilityWizard()
+        }
+        return true
+    }
+
+    private fun showAccessibilityWizardStep1() {
+        if (wizardDialogShowing) return
+        wizardDialogShowing = true
+
+        val msg =
+            "Step 1 of 3\n\n" +
+                    "• Open Accessibility settings\n" +
+                    "• Tap “Q25 Trackpad Customizer” (will be grayed out)\n" +
+                    "• You’ll see a “Restricted setting” message\n" +
+                    "• Come back here (just hit Back)\n\n" +
+                    "Already saw the restricted message? You can jump to App info."
+
+        showScrollableDialog(
+            title = "Enable Accessibility",
+            message = msg,
+            positiveText = "Open Accessibility Settings",
+            onPositive = {
+                setA11yWizardStep(2)
+                openAccessibilitySettings()
+            },
+            neutralText = "Open App Info",
+            onNeutral = {
+                setA11yWizardStep(3)
+                openAppInfoSettings()
+            },
+            negativeText = "Not now",
+            onNegative = { cancelAccessibilityWizard() }
+        ) {
+            wizardDialogShowing = false
+        }
+    }
+
+    private fun showAccessibilityWizardStep2() {
+        if (wizardDialogShowing) return
+        wizardDialogShowing = true
+
+        val msg =
+            "Step 2 of 3\n\n" +
+                    "Now allow restricted settings for this app:\n" +
+                    "• In App info, tap the ⋮ menu (top-right)\n" +
+                    "• Tap “Allow restricted settings”\n" +
+                    "• Enter your PIN/passcode, then return here (Press Back button)\n\n" +
+                    "Don’t see the ⋮ menu? You probably missed step 1 - go back and tap the app in Accessibility first."
+
+        showScrollableDialog(
+            title = "Allow restricted settings",
+            message = msg,
+            positiveText = "Open App Info",
+            onPositive = {
+                setA11yWizardStep(3)
+                openAppInfoSettings()
+            },
+            neutralText = "Back to Accessibility",
+            onNeutral = {
+                setA11yWizardStep(2)
+                openAccessibilitySettings()
+            },
+            negativeText = "Not now",
+            onNegative = { cancelAccessibilityWizard() }
+        ) {
+            wizardDialogShowing = false
+        }
+    }
+
+    private fun showAccessibilityWizardStep3() {
+        if (wizardDialogShowing) return
+        wizardDialogShowing = true
+
+        val msg =
+            "Step 3 of 3\n\n" +
+                    "Go back to Accessibility and enable the service:\n" +
+                    "Settings > Accessibility > Q25 Trackpad Customizer > Enable\n\n" +
+                    "Still grayed out? Go back to App info and double-check “Allow restricted settings” is enabled."
+
+        showScrollableDialog(
+            title = "Enable the service",
+            message = msg,
+            positiveText = "Open Accessibility Settings",
+            onPositive = {
+                setA11yWizardStep(4)
+                openAccessibilitySettings()
+            },
+            neutralText = "Open App Info",
+            onNeutral = {
+                setA11yWizardStep(3)
+                openAppInfoSettings()
+            },
+            negativeText = "Not now",
+            onNegative = { cancelAccessibilityWizard() }
+        ) {
+            wizardDialogShowing = false
+        }
+    }
+
+    private fun showAccessibilityWizardStillNotEnabled() {
+        if (wizardDialogShowing) return
+        wizardDialogShowing = true
+
+        val msg =
+            "It looks like the Accessibility service is still OFF.\n\n" +
+                    "Go back and make sure “Q25 Trackpad Customizer” is enabled in Accessibility.\n\n" +
+                    "If it’s still grayed out, re-check App info > ⋮ > Allow restricted settings."
+
+        showScrollableDialog(
+            title = "Almost there",
+            message = msg,
+            positiveText = "Open Accessibility Settings",
+            onPositive = {
+                setA11yWizardStep(4)
+                openAccessibilitySettings()
+            },
+            neutralText = "Open App Info",
+            onNeutral = {
+                setA11yWizardStep(3)
+                openAppInfoSettings()
+            },
+            negativeText = "Not now",
+            onNegative = { cancelAccessibilityWizard() }
+        ) {
+            wizardDialogShowing = false
+        }
+    }
+
+    private fun showScrollableDialog(
+        title: String,
+        message: String,
+        positiveText: String,
+        onPositive: (() -> Unit)?,
+        neutralText: String? = null,
+        onNeutral: (() -> Unit)? = null,
+        negativeText: String = "Close",
+        onNegative: (() -> Unit)? = null,
+        onDismiss: (() -> Unit)? = null
+    ) {
+        val scroll = ScrollView(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(14), dp(18), dp(6))
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        val tv = TextView(this).apply {
+            text = message
+            textSize = 14f
+        }
+
+        container.addView(tv)
+        scroll.addView(container)
+
+        val b = AlertDialog.Builder(this)
+            .setTitle(title)
+            .setView(scroll)
+            .setPositiveButton(positiveText) { d, _ ->
+                d.dismiss()
+                onPositive?.invoke()
+            }
+            .setNegativeButton(negativeText) { d, _ ->
+                d.dismiss()
+                onNegative?.invoke()
+            }
+            .setOnDismissListener { onDismiss?.invoke() }
+
+        if (!neutralText.isNullOrBlank()) {
+            b.setNeutralButton(neutralText) { d, _ ->
+                d.dismiss()
+                onNeutral?.invoke()
+            }
+        }
+
+        b.show()
+    }
+
+    private fun dp(value: Int): Int {
+        return (value * resources.displayMetrics.density).toInt()
+    }
+
+    // -------------------------------
+    // Setup checks + prompts
+    // -------------------------------
+
+    private fun runRequirementsCheckAndMaybePrompt(isFirstLaunch: Boolean) {
+        // If the user is mid-wizard, don’t stack prompts.
+        if (getA11yWizardStep() != 0) return
+
+        val missingShizuku = Shell.status() != Shell.Status.READY
+        val missingA11y = !isAccessibilityEnabled()
+        if (!missingShizuku && !missingA11y) return
+
+        if (isFirstLaunch && !hasShownFirstLaunchWizardThisActivity) {
+            hasShownFirstLaunchWizardThisActivity = true
+            if (!missingShizuku) {
+                beginAccessibilityWizard()
+                return
+            }
+        } else if (hasShownMissingPromptThisActivity) {
+            return
+        }
+        hasShownMissingPromptThisActivity = true
+        showMissingRequirementsPrompt(missingShizuku, missingA11y)
+    }
+
+    private fun isAccessibilityEnabled(): Boolean {
+        val enabled = try {
+            Settings.Secure.getInt(
+                contentResolver,
+                Settings.Secure.ACCESSIBILITY_ENABLED,
+                0
+            ) == 1
+        } catch (_: Exception) {
+            false
+        }
+        if (!enabled) return false
+
+        val raw = Settings.Secure.getString(
+            contentResolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        ) ?: return false
+
+        // Prefer exact service component match, but allow package-based fallback too.
+        val component = ComponentName(this, AppSwitchService::class.java).flattenToString()
+        return raw.split(':').any { entry ->
+            entry.equals(component, ignoreCase = true) ||
+                    entry.startsWith("$packageName/") ||
+                    entry.contains(packageName)
+        }
+    }
+
+    private fun showMissingRequirementsPrompt(missingShizuku: Boolean, missingA11y: Boolean) {
+        val parts = mutableListOf<String>()
+        if (missingShizuku) parts.add("Shizuku access")
+        if (missingA11y) parts.add("Accessibility service")
+
+        val shizukuHelp = when (Shell.status()) {
+            Shell.Status.NOT_RUNNING -> "Start Shizuku, then reopen this app."
+            Shell.Status.NO_PERMISSION -> "Tap Allow Shizuku."
+            Shell.Status.READY -> ""
+        }
+
+        showScrollableDialog(
+            title = "Setup needed",
+            message = "Setup needed: ${parts.joinToString(" and ")}.\n\n$shizukuHelp".trim(),
+            positiveText = if (missingShizuku) "Allow Shizuku" else "Start Accessibility Setup",
+            onPositive = {
+                if (missingShizuku) Shell.requestPermission() else beginAccessibilityWizard()
+            },
+            neutralText = if (missingShizuku && missingA11y) "Accessibility Setup" else null,
+            onNeutral = if (missingShizuku && missingA11y) {
+                { beginAccessibilityWizard() }
+            } else null,
+            negativeText = "Not now",
+            onNegative = null
+        )
+    }
+
+    private fun openAccessibilitySettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, "Couldn’t open Accessibility settings.", Toast.LENGTH_LONG).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "Failed to open Accessibility settings.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun openAppInfoSettings() {
+        try {
+            val uri = Uri.parse("package:$packageName")
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, "Couldn’t open App info.", Toast.LENGTH_LONG).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "Failed to open App info.", Toast.LENGTH_LONG).show()
+        }
+    }
+}

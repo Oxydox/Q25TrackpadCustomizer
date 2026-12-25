@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Q25 Trackpad Enhanced</string>
+    <string name="accessibility_service_description">
+        Provides cursor, keyboard, and scrolling controls for the Q25 trackpad.
+    </string>
+    <string name="shortcut_quick_toggle_short">Quick Toggle</string>
+    <string name="shortcut_quick_toggle_long">Quick toggle trackpad mode</string>
+</resources>

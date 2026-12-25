@@ -1,0 +1,525 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/scrollSettingsRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:id="@+id/layoutSettingsRoot"
+        android:orientation="vertical"
+        android:padding="16dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <!-- Title + version -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="2dp">
+
+            <TextView
+                android:id="@+id/tvSettingsTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Settings"
+                android:textStyle="bold"
+                android:textSize="18sp" />
+
+            <TextView
+                android:id="@+id/tvSettingsVersion"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="v1.0"
+                android:textSize="12sp"
+                android:textColor="?android:attr/textColorSecondary" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Active trackpad mode"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <Spinner
+            android:id="@+id/spinnerActiveMode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:text="Select the mode to use now. This is separate from the Quick Toggle cycle below."
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="12sp" />
+
+        <!-- Initial Setup -->
+        <TextView
+            android:id="@+id/tvInitialSetupLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Setup and permissions"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:id="@+id/tvInitialSetupSubtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Only needed during initial setup or when diagnosing a problem."
+            android:textSize="12sp"
+            android:textColor="?android:attr/textColorSecondary"
+            android:layout_marginBottom="6dp" />
+
+        <Button
+            android:id="@+id/btnTestShizuku"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Test / Grant Shizuku Access"
+            android:layout_marginBottom="6dp" />
+
+        <Button
+            android:id="@+id/btnAccessibilitySetup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Accessibility service setup"
+            android:layout_marginBottom="8dp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="12dp"
+            android:background="?android:attr/listDivider" />
+
+        <!-- Mode feedback -->
+        <TextView
+            android:id="@+id/tvSettingsSubtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Mode feedback"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:text="Show a brief message or persistent icon when the active mode changes."
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="12sp" />
+
+        <!-- Toast options (row 1) -->
+        <LinearLayout
+            android:id="@+id/layoutToastOptions"
+            android:orientation="horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="4dp">
+
+            <CheckBox
+                android:id="@+id/checkToastQuick"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Quick toggle"
+                android:textSize="12sp" />
+
+            <CheckBox
+                android:id="@+id/checkToastDefault"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Default mode"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- Toast options (row 2) -->
+        <CheckBox
+            android:id="@+id/checkToastHoldKey"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Hold-key"
+            android:textSize="12sp"
+            android:layout_marginBottom="8dp" />
+
+        <CheckBox
+            android:id="@+id/checkModeStatusNotification"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Persistent mode notification"
+            android:textSize="12sp"
+            android:layout_marginBottom="8dp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="12dp"
+            android:background="?android:attr/listDivider" />
+
+        <!-- Quick Toggle settings -->
+        <TextView
+            android:id="@+id/tvQuickToggleLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Quick toggle"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:id="@+id/tvQuickToggleModesLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Choose which modes the hardware shortcut or Key Mapper broadcast cycles through. Checking a mode does not activate it."
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:id="@+id/layoutQuickToggleModesRow"
+            android:orientation="vertical"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="6dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <CheckBox
+                    android:id="@+id/checkQuickToggleMouse"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Mouse"
+                    android:textSize="12sp" />
+
+                <CheckBox
+                    android:id="@+id/checkQuickToggleKeyboard"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Keyboard"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <CheckBox
+                    android:id="@+id/checkQuickToggleScroll"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Scroll wheel"
+                    android:textSize="12sp" />
+
+                <CheckBox
+                    android:id="@+id/checkQuickToggleScroll2"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Scroll mode 2"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvQuickToggleFallbackLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Fallback mode when the cycle contains only the active mode"
+            android:textSize="12sp"
+            android:textColor="?android:attr/textColorSecondary"
+            android:layout_marginBottom="2dp" />
+
+        <Spinner
+            android:id="@+id/spinnerQuickToggleFallback"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginBottom="8dp"
+            android:background="?android:attr/listDivider" />
+
+        <!-- Theme -->
+        <TextView
+            android:id="@+id/tvThemeLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="App theme"
+            android:textSize="14sp" />
+
+        <Spinner
+            android:id="@+id/spinnerTheme"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp" />
+
+        <!-- Backup & Restore -->
+        <TextView
+            android:id="@+id/tvBackupLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Backup &amp; restore"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="4dp" />
+
+        <LinearLayout
+            android:id="@+id/layoutBackupRow"
+            android:orientation="horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp">
+
+            <Button
+                android:id="@+id/btnBackupSettings"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Backup settings" />
+
+            <Button
+                android:id="@+id/btnRestoreSettings"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:text="Restore settings" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginBottom="8dp"
+            android:background="?android:attr/listDivider" />
+
+        <!-- Mode behavior -->
+        <TextView
+            android:id="@+id/tvScrollSettingsLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Trackpad behavior"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:id="@+id/tvScrollSensLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Scroll wheel mode sensitivity"
+            android:textSize="12sp" />
+
+        <Spinner
+            android:id="@+id/spinnerScrollSensitivity"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="8dp"
+            android:background="?android:attr/listDivider" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Mouse mode"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvCursorSensLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Cursor sensitivity"
+            android:textSize="12sp" />
+
+        <Spinner
+            android:id="@+id/spinnerCursorSensitivity"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp" />
+
+        <CheckBox
+            android:id="@+id/checkTrackpadPressModeSwitch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Use trackpad press to switch modes and enable tap-to-click"
+            android:textSize="12sp"
+            android:layout_marginBottom="4dp" />
+
+        <CheckBox
+            android:id="@+id/checkMouseScrollClutch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Mouse mode scroll clutch"
+            android:textSize="12sp"
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:text="In Mouse mode, press and release the trackpad without moving to click. Hold it down and move to scroll, then release to return to the cursor. This cannot be used with trackpad-button mode switching."
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="12sp" />
+
+        <CheckBox
+            android:id="@+id/checkClutchAutoScroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Continue auto-scrolling while clutch is held"
+            android:textSize="12sp"
+            android:layout_marginBottom="2dp" />
+
+        <TextView
+            android:id="@+id/tvClutchAutoScrollSpeedLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Auto-scroll speed"
+            android:textSize="12sp" />
+
+        <Spinner
+            android:id="@+id/spinnerClutchAutoScrollSpeed"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="2dp" />
+
+        <CheckBox
+            android:id="@+id/checkClutchInvertScroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Invert vertical clutch direction"
+            android:textSize="12sp"
+            android:layout_marginBottom="4dp" />
+
+        <CheckBox
+            android:id="@+id/checkClutchHorizontalScroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Allow horizontal scroll clutch"
+            android:textSize="12sp"
+            android:layout_marginBottom="4dp" />
+
+        <CheckBox
+            android:id="@+id/checkClutchHorizontalInvertScroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Invert horizontal clutch direction"
+            android:textSize="12sp"
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:id="@+id/tvScrollMode2SensLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Scroll mode 2 sensitivity"
+            android:textStyle="bold"
+            android:textSize="12sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="2dp"
+            android:text="Direct touchscreen-style scrolling. These options do not affect Scroll wheel mode or the mouse clutch."
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="12sp" />
+
+        <Spinner
+            android:id="@+id/spinnerScrollMode2Sensitivity"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp" />
+
+        <LinearLayout
+            android:id="@+id/layoutScrollOptionsRow"
+            android:orientation="vertical"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="8dp">
+
+            <CheckBox
+                android:id="@+id/checkScrollHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Allow horizontal scrolling"
+                android:textSize="12sp" />
+
+            <CheckBox
+                android:id="@+id/checkScrollInvertVertical"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Invert vertical direction"
+                android:textSize="12sp" />
+
+            <CheckBox
+                android:id="@+id/checkScrollInvertHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Invert horizontal direction"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginBottom="8dp"
+            android:background="?android:attr/listDivider" />
+
+        <!-- Updates -->
+        <TextView
+            android:id="@+id/tvUpdatesLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Updates"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="4dp" />
+
+        <Button
+            android:id="@+id/btnCheckUpdates"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Check for updates"
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:id="@+id/tvViewOnGitHub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="View on GitHub"
+            android:textSize="12sp"
+            android:textColor="?android:attr/textColorSecondary"
+            android:paddingTop="2dp"
+            android:paddingBottom="6dp"
+            android:clickable="true"
+            android:focusable="true" />
+
+    </LinearLayout>
+</ScrollView>
